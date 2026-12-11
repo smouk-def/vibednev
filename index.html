@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="description" content="Электронный дневник ученика">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VibeДневник">
+<title>VibeДневник</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']}}}};</script>
+<script>
+(function(){
+ var icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#09090b"/><rect x="96" y="128" width="320" height="256" rx="16" fill="none" stroke="#818cf8" stroke-width="24"/><path d="M160 224h192M160 288h192M160 352h128" stroke="#818cf8" stroke-width="24" stroke-linecap="round"/></svg>';
+ var m={name:'VibeДневник',short_name:'Дневник',start_url:'.',display:'standalone',background_color:'#09090b',theme_color:'#09090b',icons:[{src:'data:image/svg+xml;base64,'+btoa(icon),sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]};
+ var l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));document.head.appendChild(l);
+})();
+</script>
+<style>
+:root{color-scheme:dark}html,body{background:#09090b}body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+.glass{background:rgba(255,255,255,.04);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06)}
+.glass-strong{background:rgba(255,255,255,.07);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.1)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.view-enter{animation:fadeIn .25s ease-out}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+input,select,textarea,button{font-family:inherit}input:focus,select:focus,textarea:focus{outline:none}
+.chip-5{background:rgba(16,185,129,.15);color:#34d399;border-color:rgba(16,185,129,.3)}
+.chip-4{background:rgba(59,130,246,.15);color:#60a5fa;border-color:rgba(59,130,246,.3)}
+.chip-3{background:rgba(245,158,11,.15);color:#fbbf24;border-color:rgba(245,158,11,.3)}
+.chip-2{background:rgba(239,68,68,.15);color:#f87171;border-color:rgba(239,68,68,.3)}
+.safe-bottom{padding-bottom:env(safe-area-inset-bottom,0)}.tabular-nums{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 font-sans min-h-screen antialiased">
+
+<div id="loginScreen" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-6 overflow-hidden">
+ <div class="absolute inset-0 pointer-events-none">
+ <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl"></div>
+ <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl"></div>
+ </div>
+ <div class="relative w-full max-w-sm">
+ <div class="text-center mb-10">
+ <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-2xl shadow-indigo-500/30">
+ <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+ </div>
+ <h1 class="text-3xl font-bold">VibeДневник</h1>
+ <p class="text-sm text-zinc-500 mt-2">Электронный дневник ученика</p>
+ </div>
+ <button id="gosBtn" type="button" class="w-full bg-[#0d4cd3] hover:bg-[#0a3da8] active:scale-[0.98] text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20">
+ <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/></svg>
+ Войти через Госуслуги
+ </button>
+ <button id="skipBtn" type="button" class="w-full mt-3 text-sm text-zinc-400 hover:text-zinc-200 py-2 transition">Продолжить без входа →</button>
+ <div class="mt-8 glass rounded-xl p-3">
+ <p class="text-[11px] text-zinc-500 leading-relaxed">⚠️ Демо-интерфейс входа. Реальная интеграция с ЕСИА требует: регистрации ИС оператора в Минцифры, OAuth 2.0 backend, сертифицированного хостинга по 152-ФЗ. Данные хранятся только на этом устройстве.</p>
+ </div>
+ </div>
+</div>
+
+<div id="appRoot" class="hidden max-w-md mx-auto min-h-screen flex flex-col pb-28">
+ <main id="viewRoot" class="flex-1 px-4 pt-6"></main>
+ <nav class="fixed bottom-0 left-0 right-0 z-40">
+ <div class="max-w-md mx-auto px-4 pb-3 safe-bottom">
+ <div class="glass-strong rounded-2xl px-2 py-2 flex justify-around shadow-2xl">
+ <button type="button" data-nav="today" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition">
+ <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+ <span class="text-[10px] font-medium">Сегодня</span>
+ </button>
+ <button type="button" data-nav="grades" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition">
+ <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+ <span class="text-[10px] font-medium">Оценки</span>
+ </button>
+ <button type="button" data-nav="schedule" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition">
+ <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M8 14h2M8 18h2M14 14h2M14 18h2"/></svg>
+ <span class="text-[10px] font-medium">Расписание</span>
+ </button>
+ <button type="button" data-nav="settings" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition">
+ <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+ <span class="text-[10px] font-medium">Настройки</span>
+ </button>
+ </div>
+ </div>
+ </nav>
+</div>
+
+<div id="modal" class="fixed inset-0 z-50 hidden">
+ <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" data-close></div>
+ <div class="absolute inset-x-0 bottom-0 max-w-md mx-auto p-4 safe-bottom">
+ <div class="glass-strong rounded-3xl p-5 view-enter" id="modalContent"></div>
+ </div>
+</div>
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden">
+ <div class="glass-strong rounded-xl px-4 py-2 text-sm font-medium"></div>
+</div>
+
+<script>
+'use strict';
+var LIMITS = { SUBJECTS: 50, GRADES_PER_SUBJECT: 500, LESSONS_PER_DAY: 50, HOMEWORK: 500, IMPORT_BYTES: 2*1024*1024, STORAGE_BYTES: 4*1024*1024 };
+
+var Utils = {
+ escapeHtml: function(s) {
+ if (s === null || s === undefined) return '';
+ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, ''');
+ },
+ uid: function() {
+ if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+ return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+ },
+ pad2: function(n) { return String(n).padStart(2, '0'); },
+ todayStr: function() { var d = new Date(); return d.getFullYear() + '-' + this.pad2(d.getMonth() + 1) + '-' + this.pad2(d.getDate()); },
+ tomorrowStr: function() { var d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + this.pad2(d.getMonth() + 1) + '-' + this.pad2(d.getDate()); },
+ formatDateRu: function(d) {
+ var days = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+ var months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+ return days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()];
+ },
+ dayIndexMonSat: function() { var d = new Date().getDay(); return d === 0 ? null : d; },
+ timeToMinutes: function(t) {
+ if (!t || typeof t !== 'string') return null;
+ var m = t.match(/^(\d{1,2}):(\d{2})$/); if (!m) return null;
+ var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+ if (h < 0 || h > 23 || mi < 0 || mi > 59) return null;
+ return h * 60 + mi;
+ },
+ formatSeconds: function(t) {
+ t = Math.max(0, Math.floor(t));
+ var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+ if (h > 0) return h + ':' + this.pad2(m) + ':' + this.pad2(s);
+ return this.pad2(m) + ':' + this.pad2(s);
+ }
+};
+
+var AuthService = {
+ KEY: 'diary_session_v1',
+ TTL: 30 * 24 * 60 * 60 * 1000,
+ load: function() {
+ try {
+ var raw = localStorage.getItem(this.KEY); if (!raw) return null;
+ var s = JSON.parse(raw); if (!s || typeof s !== 'object') return null;
+ if (typeof s.issuedAt !== 'number' || typeof s.expiresAt !== 'number') return null;
+ if (Date.now() > s.expiresAt) { this.clear(); return null; }
+ return s;
+ } catch (e) { return null; }
+ },
+ create: function(method) {
+ var now = Date.now();
+ var s = { method: method === 'esia' ? 'esia' : 'demo', userId: Utils.uid(),
+ name: method === 'esia' ? 'Ученик (ЕСИА демо)' : 'Ученик (гость)',
+ issuedAt: now, expiresAt: now + this.TTL };
+ try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e) { console.error(e); }
+ return s;
+ },
+ clear: function() { try { localStorage.removeItem(this.KEY); } catch (e) {} }
+};
+
+var StorageService = {
+ KEY: 'diary_state_v1',
+ DAYS: ['1','2','3','4','5','6'],
+ load: function() {
+ try { var raw = localStorage.getItem(this.KEY); if (!raw) return null; return this.validate(JSON.parse(raw)); }
+ catch (e) { console.error('[Storage] load failed:', e); return null; }
+ },
+ save: function(s) {
+ try {
+ var json = JSON.stringify(s);
+ if (json.length > LIMITS.STORAGE_BYTES) return { ok: false, error: 'quota' };
+ localStorage.setItem(this.KEY, json);
+ return { ok: true };
+ } catch (e) {
+ console.error('[Storage] save failed:', e);
+ return { ok: false, error: e && e.name === 'QuotaExceededError' ? 'quota' : 'unknown' };
+ }
+ },
+ validate: function(d) {
+ if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+ var out = { version: 1, schedule: {}, grades: {}, homework: [] };
+ var sc = d.schedule && typeof d.schedule === 'object' && !Array.isArray(d.schedule) ? d.schedule : {};
+ for (var ki = 0; ki < this.DAYS.length; ki++) {
+ var k = this.DAYS[ki];
+ var a = Array.isArray(sc[k]) ? sc[k] : [];
+ var cleaned = [];
+ for (var i = 0; i < a.length && cleaned.length < LIMITS.LESSONS_PER_DAY; i++) {
+ var l = a[i]; if (!l || typeof l !== 'object') continue;
+ var obj = {
+ id: typeof l.id === 'string' && l.id ? l.id.slice(0, 100) : Utils.uid(),
+ subject: typeof l.subject === 'string' ? l.subject.slice(0, 100) : '',
+ start: typeof l.start === 'string' ? l.start.slice(0, 5) : '',
+ end: typeof l.end === 'string' ? l.end.slice(0, 5) : '',
+ room: typeof l.room === 'string' ? l.room.slice(0, 30) : ''
+ };
+ if (obj.subject && Utils.timeToMinutes(obj.start) !== null && Utils.timeToMinutes(obj.end) !== null) cleaned.push(obj);
+ }
+ out.schedule[k] = cleaned;
+ }
+ var g = d.grades && typeof d.grades === 'object' && !Array.isArray(d.grades) ? d.grades : {};
+ var gKeys = Object.keys(g).slice(0, LIMITS.SUBJECTS);
+ for (var j = 0; j < gKeys.length; j++) {
+ var sj = String(gKeys[j]).slice(0, 100).trim(); if (!sj) continue;
+ var arr = Array.isArray(g[gKeys[j]]) ? g[gKeys[j]] : [];
+ var ga = [];
+ for (var q = 0; q < arr.length && ga.length < LIMITS.GRADES_PER_SUBJECT; q++) {
+ var x = arr[q]; if (!x || typeof x !== 'object') continue;
+ var val = Math.round(Number(x.value));
+ if (!Number.isFinite(val) || val < 1 || val > 5) continue;
+ ga.push({ id: typeof x.id === 'string' && x.id ? x.id.slice(0, 100) : Utils.uid(), value: val,
+ date: typeof x.date === 'string' ? x.date.slice(0, 10) : Utils.todayStr() });
+ }
+ out.grades[sj] = ga;
+ }
+ if (Array.isArray(d.homework)) {
+ for (var w = 0; w < d.homework.length && out.homework.length < LIMITS.HOMEWORK; w++) {
+ var h = d.homework[w]; if (!h || typeof h !== 'object') continue;
+ var subj = typeof h.subject === 'string' ? h.subject.slice(0, 100) : '';
+ var txt = typeof h.text === 'string' ? h.text.slice(0, 500) : '';
+ if (!subj || !txt) continue;
+ out.homework.push({ id: typeof h.id === 'string' && h.id ? h.id.slice(0, 100) : Utils.uid(),
+ subject: subj, text: txt,
+ dueDate: typeof h.dueDate === 'string' ? h.dueDate.slice(0, 10) : '',
+ done: !!h.done });
+ }
+ }
+ return out;
+ },
+ exportJson: function() { return JSON.stringify(State.get(), null, 2); },
+ importJson: function(text) {
+ if (typeof text !== 'string' || text.length > LIMITS.IMPORT_BYTES) throw new Error('Файл слишком большой');
+ var parsed;
+ try { parsed = JSON.parse(text); } catch (e) { throw new Error('Файл не является валидным JSON'); }
+ var v = this.validate(parsed);
+ if (!v) throw new Error('Структура данных не соответствует дневнику');
+ return v;
+ }
+};
+
+var State = {
+ _state: null,
+ _listeners: new Set(),
+ _saveErrorShown: false,
+ default: function() {
+ var sc = {}; for (var i = 0; i < StorageService.DAYS.length; i++) sc[StorageService.DAYS[i]] = [];
+ return { version: 1, schedule: sc, grades: {}, homework: [] };
+ },
+ init: function(d) { this._state = d || this.default(); this._notify(); },
+ get: function() { return this._state; },
+ commit: function() {
+ if (!this._state) return;
+ var res = StorageService.save(this._state);
+ if (!res.ok && !this._saveErrorShown) {
+ this._saveErrorShown = true;
+ try { UI.toast(res.error === 'quota' ? 'Хранилище переполнено — удалите старые данные' : 'Ошибка сохранения'); } catch (e) {}
+ }
+ this._notify();
+ },
+ mutate: function(fn) { if (!this._state) return; fn(this._state); this.commit(); },
+ subscribe: function(fn) { this._listeners.add(fn); var self = this; return function() { self._listeners.delete(fn); }; },
+ _notify: function() {
+ this._listeners.forEach(function(fn) {
+ try { fn(State._state); } catch (e) { console.error('[State] listener error:', e); }
+ });
+ }
+};
+
+var Calculator = {
+ average: function(a) {
+ if (!Array.isArray(a) || a.length === 0) return null;
+ var s = 0; for (var i = 0; i < a.length; i++) s += a[i].value;
+ return s / a.length;
+ },
+ nextThreshold: function(avg) {
+ if (avg === null || avg === undefined) return null;
+ if (avg >= 5) return null;
+ return Math.floor(avg * 2) / 2 + 0.5;
+ },
+ fivesToReach: function(a, target) {
+ if (target === null || target === undefined) return null;
+ if (target > 5) return null;
+ if (!Array.isArray(a) || a.length === 0) return 0;
+ var s = 0; for (var i = 0; i < a.length; i++) s += a[i].value;
+ var c = a.length;
+ if (s / c >= target) return 0;
+ if (target >= 5) return null;
+ var n = (target * c - s) / (5 - target);
+ return Math.max(0, Math.ceil(n - 1e-9));
+ }
+};
+
+var UI = {
+ currentView: 'today', currentDayTab: '1', _timerId: null, _toastTimer: null,
+ _expandedSubjects: new Set(),
+ init: function() {
+ this.bindNav(); this.bindModal();
+ State.subscribe(function() { UI.render(); });
+ var t = Utils.dayIndexMonSat(); if (t !== null) this.currentDayTab = String(t);
+ this.switchView('today');
+ },
+ bindNav: function() {
+ document.querySelectorAll('[data-nav]').forEach(function(b) {
+ b.addEventListener('click', function() { UI.switchView(b.dataset.nav); });
+ });
+ },
+ bindModal: function() {
+ var m = document.getElementById('modal');
+ m.addEventListener('click', function(e) { if (e.target.dataset.close !== undefined) UI.closeModal(); });
+ document.addEventListener('keydown', function(e) { if (e.key === 'Escape') UI.closeModal(); });
+ },
+ switchView: function(v) {
+ this.stopTimer(); this.currentView = v;
+ document.querySelectorAll('[data-nav]').forEach(function(b) {
+ var a = b.dataset.nav === v;
+ b.classList.toggle('text-indigo-400', a);
+ b.classList.toggle('bg-white/5', a);
+ b.classList.toggle('text-zinc-500', !a);
+ });
+ this.render();
+ },
+ render: function() {
+ var r = document.getElementById('viewRoot'); if (!r) return;
+ var h = '';
+ if (this.currentView === 'today') h = this.renderToday();
+ else if (this.currentView === 'grades') h = this.renderGrades();
+ else if (this.currentView === 'schedule') h = this.renderSchedule();
+ else if (this.currentView === 'settings') h = this.renderSettings();
+ r.innerHTML = '<div class="view-enter">' + h + '</div>';
+ this.afterRender();
+ },
+ afterRender: function() {
+ var r = document.getElementById('viewRoot'); if (!r) return;
+ if (this.currentView === 'today') { this.startTimer(); this.bindTodayEvents(r); }
+ else if (this.currentView === 'grades') this.bindGradesEvents(r);
+ else if (this.currentView === 'schedule') this.bindScheduleEvents(r);
+ else if (this.currentView === 'settings') this.bindSettingsEvents(r);
+ },
+
+ renderToday: function() {
+ var now = new Date();
+ var dateStr = Utils.formatDateRu(now);
+ var tomorrow = Utils.tomorrowStr();
+ var hw = State.get().homework.filter(function(h) { return h.dueDate === tomorrow; });
+ var done = hw.filter(function(h) { return h.done; }).length;
+ var total = hw.length;
+ var pct = total === 0 ? 0 : Math.round(done / total * 100);
+ var hwHtml;
+ if (total === 0) {
+ hwHtml = '<div class="glass rounded-2xl p-4 text-sm text-zinc-400 text-center">На завтра домашки нет 🎉</div>';
+ } else {
+ hwHtml = hw.map(function(h) {
+ return '<label class="glass rounded-2xl p-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition"><input type="checkbox" data-hw-toggle="' + Utils.escapeHtml(h.id) + '" ' + (h.done ? 'checked' : '') + ' class="mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0"><div class="flex-1 min-w-0"><div class="text-[11px] uppercase tracking-wide text-zinc-500 font-semibold">' + Utils.escapeHtml(h.subject) + '</div><div class="text-sm ' + (h.done ? 'line-through text-zinc-500' : 'text-zinc-100') + ' break-words">' + Utils.escapeHtml(h.text) + '</div></div></label>';
+ }).join('');
+ }
+ var di = Utils.dayIndexMonSat();
+ var status = '';
+ if (di === null) {
+ status = '<div class="text-sm text-zi 
+вот код он без ошибок поэтому говори как сделать се приложуху на виджеты
